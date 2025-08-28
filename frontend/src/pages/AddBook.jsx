@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom'; // Add this import
+
 import axios from 'axios';
 import { 
   BookOpen, 
@@ -18,6 +20,7 @@ import {
 } from 'lucide-react';
 
 const AddBook = () => {
+    const navigate = useNavigate();
   const [formData, setFormData] = useState({
     title: '',
     authorName: '',
@@ -95,79 +98,78 @@ const AddBook = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = async () => {
-    if (isSubmitting) return;
-    if (!validateForm()) return;
+ const handleSubmit = async () => {
+  if (isSubmitting) return;
+  if (!validateForm()) return;
 
-    setIsSubmitting(true);
-    try {
-      const submitFormData = new FormData();
-      submitFormData.append("title", formData.title);
-      submitFormData.append("authorName", formData.authorName);
-      submitFormData.append("genre", formData.genre);
-      submitFormData.append("description", formData.description);
-      submitFormData.append("bookLength", formData.bookLength);
-      submitFormData.append("price", formData.price);
-      if (coverImage) submitFormData.append("coverImage", coverImage);  // matches backend
-      if (bookfile) submitFormData.append("file", bookfile);            // matches backend
+  setIsSubmitting(true);
+  try {
+    const submitFormData = new FormData();
+    submitFormData.append("title", formData.title);
+    submitFormData.append("authorName", formData.authorName);
+    submitFormData.append("genre", formData.genre);
+    submitFormData.append("description", formData.description);
+    submitFormData.append("bookLength", formData.bookLength);
+    submitFormData.append("price", formData.price);
+    if (coverImage) submitFormData.append("coverImage", coverImage);
+    if (bookfile) submitFormData.append("file", bookfile);
 
-      // Optional: debug
-      // for (let pair of submitFormData.entries()) console.log(pair[0] + ':', pair[1]);
+    const res = await axios.post(
+      "http://localhost:3000/api/books/add-book", // Make sure this matches your backend route
+      submitFormData,
+      {
+        withCredentials: true,
+        headers: { "Content-Type": "multipart/form-data" },
+      }
+    );
 
-      for (let [k, v] of submitFormData.entries()) {
-  if (v instanceof File) {
-    console.log(`${k}: File(${v.name}, ${v.type}, ${v.size} bytes)`);
-  } else {
-    console.log(`${k}:`, v);
-  }
+    // SUCCESS: Show alert and redirect to browse page
+    alert('Book added successfully!');
+
+    // Clear form first
+    setFormData({
+      title: '',
+      authorName: '',
+      genre: '',
+      description: '',
+      bookLength: '',
+      price: ''
+    });
+    setCoverImage(null);
+    setCoverImagePreview(null);
+    setBookfile(null);
+    setErrors({});
+
+    const coverInput = document.getElementById("cover-image-input");
+    if (coverInput) coverInput.value = "";
+    const bookInput = document.getElementById("book-file-input");
+    if (bookInput) bookInput.value = "";
+    if (window.refreshBrowsePage) {
+  window.refreshBrowsePage();
 }
 
+    // REDIRECT TO BROWSE PAGE - This is what was missing!
+    navigate('/search'); // Redirect to your browse page
 
-      const res = await axios.post(
-        "http://localhost:3000/api/book/add-book",
-        submitFormData,
-        {
-          withCredentials: true,
-          headers: { "Content-Type": "multipart/form-data" },
-        }
-      );
-
-      alert('Book added successfully!');
-
-      setFormData({
-        title: '',
-        authorName: '',
-        genre: '',
-        description: '',
-        bookLength: '',
-        price: ''
-      });
-      setCoverImage(null);
-      setCoverImagePreview(null);
-      setBookfile(null);
-      setErrors({});
-
-      const coverInput = document.getElementById("cover-image-input");
-      if (coverInput) coverInput.value = "";
-      const bookInput = document.getElementById("book-file-input");
-      if (bookInput) bookInput.value = "";
-    } catch (error) {
-      console.error('Error details:', error.response?.data || error.message);
-      let errorMessage = 'Error adding book. Please try again.';
-      if (typeof error.response?.data === 'string') {
-        if (error.response.data.includes('MulterError: File too large')) {
-          errorMessage = 'File size is too large. Please choose a smaller file (max 100MB).';
-        } else {
-          errorMessage = error.response.data;
-        }
-      } else if (error.response?.data?.message) {
-        errorMessage = error.response.data.message;
+  } catch (error) {
+    // ... your existing error handling (unchanged)
+    console.error('Error details:', error.response?.data || error.message);
+    let errorMessage = 'Error adding book. Please try again.';
+    if (typeof error.response?.data === 'string') {
+      if (error.response.data.includes('MulterError: File too large')) {
+        errorMessage = 'File size is too large. Please choose a smaller file (max 100MB).';
+      } else {
+        errorMessage = error.response.data;
       }
-      alert(errorMessage);
-    } finally {
-      setIsSubmitting(false);
+    } else if (error.response?.data?.message) {
+      errorMessage = error.response.data.message;
     }
-  };
+    alert(errorMessage);
+  } finally {
+    setIsSubmitting(false);
+  }
+};
+
 
   const handleDrag = (e) => {
     e.preventDefault();
@@ -181,7 +183,7 @@ const AddBook = () => {
     e.stopPropagation();
     setDragActive(false);
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      setBookfile(e.dataTransfer.files);
+      setBookfile(e.dataTransfer.files[0]);
       if (errors.bookFile) {
         setErrors(prev => ({ ...prev, bookFile: '' }));
       }

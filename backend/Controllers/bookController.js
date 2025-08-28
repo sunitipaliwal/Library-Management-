@@ -8,48 +8,85 @@ import userModel from "../Models/userModel.js";
  */
 
 export const addBook = async (req, res) => {
-  
   try {
+    console.log('=== ADD BOOK DEBUG ===');
+    console.log('Body:', req.body);
+    console.log('Files:', req.files);
+    console.log('User:', req.user);
+
     const { title, authorName, genre, description, price, bookLength } = req.body;
     const user = req.user;
 
-    // Use your original syntax
-    const coverImageFile = req.files.coverImage?.[0];
-    const bookFile = req.files['file']?.[0];
-
-    if (!coverImageFile && !bookFile) {
-      return res.status(400).json({ success: false, message: 'Both cover image and file are required (fields: coverImage, file)' });
+    // Validate required fields
+    if (!title || !authorName || !genre || !price || !bookLength) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Missing required fields: title, authorName, genre, price, bookLength' 
+      });
     }
+
+    // Check files - Fix the field access
+    const coverImageFile = req.files?.coverImage?.[0];
+    const bookFile = req.files?.file?.[0];
+
+    console.log('Cover Image File:', coverImageFile);
+    console.log('Book File:', bookFile);
+
     if (!coverImageFile) {
-  return res.status(400).json({ success: false, message: 'Missing file: coverImage' });
-}
-if (!bookFile) {
-  return res.status(400).json({ success: false, message: 'Missing file: file' });
-}
-    const newBook = new bookModel({
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Cover image is required (field: coverImage)' 
+      });
+    }
+    
+    if (!bookFile) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Book file is required (field: file)' 
+      });
+    }
+
+    // Create new book with proper path handling
+    const newBook = new Book({
       title,
       authorName,
       genre,
       description,
-      fileUrl: bookFile.path,
-      coverImageUrl: coverImageFile.path,
+      fileUrl: bookFile.path.replace(/\\/g, '/'), // Fix Windows path issues
+      coverImageUrl: coverImageFile.path.replace(/\\/g, '/'), // Fix Windows path issues
       publishedBy: user._id,
-      price,
-      bookLength
+      price: parseFloat(price), // Ensure it's a number
+      bookLength: parseInt(bookLength) // Ensure it's a number
     });
 
-    await newBook.save();
+    console.log('New Book Object:', newBook);
 
-    // Link to user's publishedBooks (for Profile dashboard)
+    await newBook.save();
+    console.log('Book saved successfully');
+
+    // Link to user's publishedBooks
     await userModel.findByIdAndUpdate(user._id, {
       $push: { publishedBooks: newBook._id }
     });
 
-    res.status(201).json({ success: true, msg: 'Book added successfully', book: newBook });
+    console.log('User updated with new book');
+
+    res.status(201).json({ 
+      success: true, 
+      msg: 'Book added successfully', 
+      book: newBook 
+    });
+
   } catch (err) {
-    res.status(500).json({ success: false, msg: 'Failed to add book', error: err.message });
+    console.error('ADD BOOK ERROR:', err);
+    res.status(500).json({ 
+      success: false, 
+      msg: 'Failed to add book', 
+      error: err.message 
+    });
   }
 };
+
 /**
  * 🔍 Get Book Details
  */

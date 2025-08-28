@@ -5,6 +5,7 @@ import { userRouter } from './Routes/userRouter.js';
 import { connectDB } from './DB/connectDB.js';
 import bookRouter from './Routes/bookRouter.js';
 
+
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -33,7 +34,7 @@ app.get('/', (req, res) => {
 
 
 app.use("/api/user", userRouter)
-app.use("/api/book", bookRouter)
+app.use("/api/books", bookRouter)
 
 
 

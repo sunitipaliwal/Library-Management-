@@ -1,38 +1,39 @@
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import { fileURLToPath } from 'url';
 
-const ensureDir = (dirPath) => {
-  if (!fs.existsSync(dirPath)) fs.mkdirSync(dirPath, { recursive: true });
-};
-ensureDir('uploads');
-ensureDir('uploads/covers');
-ensureDir('uploads/books');
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
+// Ensure uploads directory exists
+const uploadsDir = path.join(__dirname, '../uploads/');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+  console.log('✅ Created uploads directory');
+}
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    if (file.fieldname === 'coverImage') {
-      cb(null, 'uploads/covers/');
-    } else if (file.fieldname === 'file') {
-      cb(null, 'uploads/books/');
-    } else {
-      cb(null, 'uploads/');
-    }
+    cb(null, uploadsDir);
   },
   filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, `${file.fieldname}-${uniqueSuffix}${path.extname(file.originalname)}`);
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
   }
 });
 
 const fileFilter = (req, file, cb) => {
   if (file.fieldname === 'coverImage') {
-    const allowedImageTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
-    if (allowedImageTypes.includes(file.mimetype)) return cb(null, true);
-    return cb(new Error('Cover image must be JPEG, JPG, PNG, WebP, or GIF'), false);
+    // Allow image files
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Cover image must be an image file'), false);
+    }
   } else if (file.fieldname === 'file') {
-    const allowedBookTypes = [
+    // Allow book files
+    const allowedTypes = [
       'application/pdf',
       'application/epub+zip',
       'application/x-mobipocket-ebook',
@@ -40,21 +41,23 @@ const fileFilter = (req, file, cb) => {
       'application/msword',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
     ];
-    if (allowedBookTypes.includes(file.mimetype)) return cb(null, true);
-    return cb(new Error('Book file must be PDF, EPUB, MOBI, TXT, DOC, or DOCX'), false);
+    
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Book file must be PDF, EPUB, MOBI, TXT, DOC, or DOCX'), false);
+    }
   } else {
-    return cb(new Error('Unexpected field'), false);
+    cb(new Error('Unexpected field'), false);
   }
 };
 
 const upload = multer({
-  storage,
-  fileFilter,
+  storage: storage,
   limits: {
-    fileSize: 100 * 1024 * 1024,
-    fieldSize: 100 * 1024 * 1024,
-    files: 2
-  }
+    fileSize: 100 * 1024 * 1024, // 100MB limit
+  },
+  fileFilter: fileFilter
 });
 
 export const uploadBookFiles = upload.fields([

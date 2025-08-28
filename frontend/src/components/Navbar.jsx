@@ -9,7 +9,8 @@ import {
   Menu, 
   X,
   Grid3X3,
-  Library
+  Library,
+  ShoppingCart,
 } from 'lucide-react';
 
 const Navbar = () => {
@@ -41,6 +42,7 @@ const Navbar = () => {
               <NavLink href="/search" icon={Grid3X3} text="Browse" />
               <NavLink href="/add-book" icon={Plus} text="Add Book" />
               <NavLink href="/my-library" icon={Library} text="My Library" />
+                <NavLink href="/cart" icon={  ShoppingCart} text=" Your cart" />
             </div>
           </div>
 

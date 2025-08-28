@@ -10,6 +10,8 @@ import Search from './pages/Search'
 import MyBook from './pages/MyBook'
 import AddBook from './pages/AddBook'
 import Profile from './pages/Profile';
+import Mylibrary from './pages/Mylibrary'
+import Cart from './pages/Cart'
 
 
 
@@ -24,10 +26,10 @@ const App = () => {
        <Route path='/my-book' element={<MyBook/>}/>
        <Route path='/add-book' element={<AddBook/>}/>
        <Route path='/logout' element={<Logout/>}/>
-    
-<Route path='/profile' element={<Profile/>}/>
-
-
+        <Route path='/my-library' element={<Mylibrary/>}/>
+       <Route path='/profile' element={<Profile/>}/>
+       <Route path='/cart' element={<Cart/>}/>
+  
        
        <Route path='/' element={<Home/>}/>
        

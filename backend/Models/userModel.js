@@ -36,6 +36,22 @@ const userSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Purchase'
   }],
+  cart: [{
+  book: { type: mongoose.Schema.Types.ObjectId, ref: 'Book' },
+  quantity: { type: Number, default: 1 }
+}],
+purchasedBooks: [{
+  books: [{
+    book: { type: mongoose.Schema.Types.ObjectId, ref: 'Book' },
+    quantity: { type: Number, default: 1 },
+    price: { type: Number, required: true }
+  }],
+  total: { type: Number, required: true },
+  purchaseDate: { type: Date, default: Date.now }
+}]
+
+
+
   
 },
 {timestamps: true});
