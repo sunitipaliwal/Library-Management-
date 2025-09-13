@@ -126,4 +126,14 @@ bookRouter.get('/books/genre/:genre', async (req, res) => {
   }
 });
 
+// backend/Routes/bookRouter.js - add this debug route
+bookRouter.get('/debug-books', async (req, res) => {
+  try {
+    const books = await bookModel.find({}).select('title coverImageUrl').sort({ createdAt: -1 }).limit(5);
+    res.json(books);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 export default bookRouter;

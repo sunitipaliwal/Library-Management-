@@ -60,9 +60,8 @@ const BrowsePage = () => {
         rating: b.rating ?? 0,
         reviews: b.reviews ?? 0,
         price: b.price,
-        image: b.coverImageUrl
-                  ? `http://localhost:3000${b.coverImageUrl}`
-                  : 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=300&h=400&fit=crop',
+   image: b.coverImageUrl,
+
         trending: b.trending ?? false,
         newRelease: b.newRelease ?? false
       }));
@@ -259,6 +258,13 @@ const addToCart = async (bookId) => {
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 group-hover:text-purple-400 transition-colors duration-300" />
               <input
                 type="text"
+
+
+
+
+
+
+                
                 placeholder="Search for author or by book name..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}

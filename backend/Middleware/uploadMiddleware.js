@@ -1,65 +1,64 @@
+// backend/Middleware/uploadMiddleware.js
+import { v2 as cloudinary } from 'cloudinary';
+import { CloudinaryStorage } from 'multer-storage-cloudinary';
 import multer from 'multer';
-import path from 'path';
-import fs from 'fs';
-import { fileURLToPath } from 'url';
+import dotenv from 'dotenv';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+dotenv.config();
 
-// Ensure uploads directory exists
-const uploadsDir = path.join(__dirname, '../uploads/');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-  console.log('✅ Created uploads directory');
-}
+// 🔹 Cloudinary Config
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
+});
 
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, uploadsDir);
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+// 🔹 Cloudinary Storage
+const storage = new CloudinaryStorage({
+  cloudinary,
+  params: async (req, file) => {
+    let folder = 'uploads';
+    if (file.fieldname === 'coverImage') folder = 'covers';
+    else if (file.fieldname === 'file') folder = 'books';
+
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const sanitizedOriginalName = file.originalname.replace(/[^a-zA-Z0-9.-]/g, '_');
+
+    return {
+      folder,
+      allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf', 'epub', 'mobi', 'txt', 'doc', 'docx'],
+      public_id: `${file.fieldname}-${uniqueSuffix}-${sanitizedOriginalName}`
+    };
   }
 });
 
+// 🔹 File Filter
 const fileFilter = (req, file, cb) => {
   if (file.fieldname === 'coverImage') {
-    // Allow image files
-    if (file.mimetype.startsWith('image/')) {
-      cb(null, true);
-    } else {
-      cb(new Error('Cover image must be an image file'), false);
-    }
+    const ok = ['image/jpeg','image/jpg','image/png','image/webp','image/gif'].includes(file.mimetype);
+    return cb(ok ? null : new Error('Cover image must be JPEG, JPG, PNG, WebP, or GIF'), ok);
   } else if (file.fieldname === 'file') {
-    // Allow book files
-    const allowedTypes = [
+    const ok = [
       'application/pdf',
       'application/epub+zip',
       'application/x-mobipocket-ebook',
       'text/plain',
       'application/msword',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-    ];
-    
-    if (allowedTypes.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error('Book file must be PDF, EPUB, MOBI, TXT, DOC, or DOCX'), false);
-    }
-  } else {
-    cb(new Error('Unexpected field'), false);
+    ].includes(file.mimetype);
+    return cb(ok ? null : new Error('Book file must be PDF, EPUB, MOBI, TXT, DOC, or DOCX'), ok);
   }
+  return cb(new Error('Unexpected field'), false);
 };
 
+// 🔹 Multer Upload Config
 const upload = multer({
-  storage: storage,
-  limits: {
-    fileSize: 100 * 1024 * 1024, // 100MB limit
-  },
-  fileFilter: fileFilter
+  storage,
+  fileFilter,
+  limits: { fileSize: 100 * 1024 * 1024, fieldSize: 100 * 1024 * 1024, files: 2 }
 });
 
+// 🔹 Export Middleware
 export const uploadBookFiles = upload.fields([
   { name: 'coverImage', maxCount: 1 },
   { name: 'file', maxCount: 1 }

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-
 import { 
   BookOpen, 
   Mail, 
@@ -29,36 +28,32 @@ const Signup = () => {
 
     setIsLoading(true);
     
-    // Simulate your actual API call
     try {
-      
       const res = await axios.post('http://localhost:3000/api/user/signup', {
         email, password, username
       }, { withCredentials: true });
       
-      // Simulated success response
       if(res.data.success){
-        alert("Signup successfulllllll");
+        alert("Signup successful! Please login to continue.");
+        // Redirect to login page after successful signup
+        window.location.href = '/login';
       }
-     
     } catch (error) {
-console.error("Signup error response:", error.response?.data);
-alert(error.response?.data?.message || "Something went wrong. Please try again.");
-setIsLoading(false);
-}
+      console.error("Signup error response:", error.response?.data);
+      alert(error.response?.data?.message || "Something went wrong. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
-    <div  className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 relative overflow-hidden py-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 relative overflow-hidden py-4">
       {/* Animated Background Elements */}
       <div className="absolute inset-0">
         <div className="absolute top-20 left-20 w-72 h-72 bg-purple-500/10 rounded-full blur-3xl animate-pulse"></div>
         <div className="absolute bottom-20 right-20 w-96 h-96 bg-pink-500/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
         <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-blue-500/5 rounded-full blur-3xl animate-pulse delay-500"></div>
       </div>
-
-      {/* Navbar Logo for Consistency */}
-      
 
       {/* Main Content */}
       <div className="flex items-center justify-center min-h-screen px-4 relative z-10">
@@ -189,7 +184,7 @@ setIsLoading(false);
                 <p className="text-gray-400">
                   Already have an account?{' '}
                   <a 
-                    href="/signin" 
+                    href="/login" 
                     className="text-purple-400 hover:text-purple-300 font-medium transition-colors duration-300 hover:underline"
                   >
                     Sign in here

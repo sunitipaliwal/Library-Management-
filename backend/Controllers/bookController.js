@@ -1,91 +1,72 @@
-import { bookModel as Book } from "../Models/bookModel.js";
-import userModel from "../Models/userModel.js";
-
-/**
- * ➕ Add Book
- * - Requires protect middleware (req.user is set)
- * - Requires uploadBookFiles (multer.fields for 'coverImage' and 'file')
- */
+// backend/Controllers/bookController.js
+import { bookModel } from "../Models/bookModel.js";
+import userModel from '../Models/userModel.js';
 
 export const addBook = async (req, res) => {
   try {
     console.log('=== ADD BOOK DEBUG ===');
-    console.log('Body:', req.body);
-    console.log('Files:', req.files);
-    console.log('User:', req.user);
+    console.log('Files received from Cloudinary:', {
+      coverImage: req.files?.coverImage?.[0]?.path,
+      bookFile: req.files?.file?.[0]?.path
+    });
 
     const { title, authorName, genre, description, price, bookLength } = req.body;
     const user = req.user;
 
-    // Validate required fields
-    if (!title || !authorName || !genre || !price || !bookLength) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Missing required fields: title, authorName, genre, price, bookLength' 
-      });
-    }
-
-    // Check files - Fix the field access
     const coverImageFile = req.files?.coverImage?.[0];
     const bookFile = req.files?.file?.[0];
 
-    console.log('Cover Image File:', coverImageFile);
-    console.log('Book File:', bookFile);
-
-    if (!coverImageFile) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Cover image is required (field: coverImage)' 
-      });
-    }
-    
-    if (!bookFile) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Book file is required (field: file)' 
+    if (!coverImageFile || !bookFile) {
+      return res.status(400).json({
+        success: false,
+        message: 'Both cover image and book file are required'
       });
     }
 
-    // Create new book with proper path handling
-    const newBook = new Book({
+    // ✅ Cloudinary URL (no need to replace slashes)
+    const coverImageUrl = coverImageFile.path;
+    const bookFileUrl = bookFile.path;
+
+    console.log('Saving Cloudinary URLs:', {
+      coverImageUrl,
+      bookFileUrl
+    });
+
+    const newBook = new bookModel({
       title,
       authorName,
       genre,
       description,
-      fileUrl: bookFile.path.replace(/\\/g, '/'), // Fix Windows path issues
-      coverImageUrl: coverImageFile.path.replace(/\\/g, '/'), // Fix Windows path issues
+      fileUrl: bookFileUrl,
+      coverImageUrl,
       publishedBy: user._id,
-      price: parseFloat(price), // Ensure it's a number
-      bookLength: parseInt(bookLength) // Ensure it's a number
+      price: parseFloat(price),
+      bookLength: parseInt(bookLength)
     });
 
-    console.log('New Book Object:', newBook);
-
     await newBook.save();
-    console.log('Book saved successfully');
-
-    // Link to user's publishedBooks
     await userModel.findByIdAndUpdate(user._id, {
       $push: { publishedBooks: newBook._id }
     });
 
-    console.log('User updated with new book');
+    console.log('Book saved with Cloudinary cover URL:', newBook.coverImageUrl);
 
-    res.status(201).json({ 
-      success: true, 
-      msg: 'Book added successfully', 
-      book: newBook 
+    res.status(201).json({
+      success: true,
+      msg: 'Book added successfully',
+      book: newBook
     });
 
   } catch (err) {
     console.error('ADD BOOK ERROR:', err);
-    res.status(500).json({ 
-      success: false, 
-      msg: 'Failed to add book', 
-      error: err.message 
+    res.status(500).json({
+      success: false,
+      msg: 'Failed to add book',
+      error: err.message
     });
   }
 };
+
 
 /**
  * 🔍 Get Book Details

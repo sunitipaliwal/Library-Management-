@@ -9,7 +9,6 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
-  const [isLoggedIn, setIsLoggedIn]= useState(false);
 
   const handleLogin = async () => {
     setIsLoading(true);
@@ -22,10 +21,9 @@ const Login = () => {
       });
 
       if (res.data.success) {
-        setIsLoggedIn(true);
-       navigate("/profile");
-
         alert('Login successful');
+        // Redirect to home page after successful login
+        window.location.href = '/'; // This will trigger navbar re-render
       } else {
         alert(res.data.msg || 'Login failed');
         console.log("Login failed:", res.data.msg);
@@ -132,20 +130,11 @@ const Login = () => {
               )}
             </button>
 
-            {/* Success Message */}
-            {isLoggedIn && (
-              <div className="mt-6 p-4 bg-green-500/20 border border-green-500/30 rounded-xl backdrop-blur-sm">
-                <p className="text-green-400 text-center font-medium">
-                  🎉 You are logged in!
-                </p>
-              </div>
-            )}
-
             {/* Footer Links */}
             <div className="mt-8 text-center">
               <p className="text-gray-400 text-sm">
                 Don't have an account?{' '}
-                <a href="/register" className="text-purple-400 hover:text-purple-300 font-medium transition-colors duration-300">
+                <a href="/signup" className="text-purple-400 hover:text-purple-300 font-medium transition-colors duration-300">
                   Sign up here
                 </a>
               </p>

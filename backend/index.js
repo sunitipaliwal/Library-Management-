@@ -3,7 +3,11 @@ import cors from 'cors'
 import cookieParser from 'cookie-parser';
 import { userRouter } from './Routes/userRouter.js';
 import { connectDB } from './DB/connectDB.js';
+// import bookRouter from './Routes/bookRouter2.js';
 import bookRouter from './Routes/bookRouter.js';
+ 
+
+import {bookModel} from './Models/bookModel.js';
 
 
 import path from 'path';
@@ -35,6 +39,14 @@ app.get('/', (req, res) => {
 
 app.use("/api/user", userRouter)
 app.use("/api/books", bookRouter)
+
+
+app.get('/books', async (req , res) => {
+   const data = await bookModel.find({});
+   res.json({
+    success : true , books : data
+   })
+})
 
 
 

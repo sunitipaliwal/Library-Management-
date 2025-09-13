@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   BookOpen, 
   Search, 
@@ -11,11 +11,54 @@ import {
   Grid3X3,
   Library,
   ShoppingCart,
+  LogIn,
+  UserPlus
 } from 'lucide-react';
 
 const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [user, setUser] = useState(null);
+
+  // Check authentication status on component mount
+  useEffect(() => {
+    checkAuthStatus();
+  }, []);
+
+  const checkAuthStatus = async () => {
+    try {
+      const response = await fetch('http://localhost:3000/api/user/profile', {
+        credentials: 'include'
+      });
+      if (response.ok) {
+        const userData = await response.json();
+        setIsLoggedIn(true);
+        setUser(userData.user);
+      } else {
+        setIsLoggedIn(false);
+        setUser(null);
+      }
+    } catch (error) {
+      setIsLoggedIn(false);
+      setUser(null);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await fetch('http://localhost:3000/api/user/logout', {
+        method: 'POST',
+        credentials: 'include'
+      });
+      setIsLoggedIn(false);
+      setUser(null);
+      setIsUserMenuOpen(false);
+      window.location.href = '/';
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  };
 
   const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
   const toggleUserMenu = () => setIsUserMenuOpen(!isUserMenuOpen);
@@ -40,9 +83,9 @@ const Navbar = () => {
             <div className="ml-10 flex items-baseline space-x-1">
               <NavLink href="/" icon={Home} text="Home" />
               <NavLink href="/search" icon={Grid3X3} text="Browse" />
-              <NavLink href="/add-book" icon={Plus} text="Add Book" />
-              <NavLink href="/my-library" icon={Library} text="My Library" />
-                <NavLink href="/cart" icon={  ShoppingCart} text=" Your cart" />
+              {isLoggedIn && <NavLink href="/add-book" icon={Plus} text="Add Book" />}
+              {isLoggedIn && <NavLink href="/my-library" icon={Library} text="My Library" />}
+              {isLoggedIn && <NavLink href="/cart" icon={ShoppingCart} text="Your Cart" />}
             </div>
           </div>
 
@@ -58,40 +101,62 @@ const Navbar = () => {
             </div>
           </div>
 
-          {/* Desktop User Menu */}
+          {/* Desktop Auth Section */}
           <div className="hidden md:block">
             <div className="ml-4 flex items-center md:ml-6 space-x-3">
-              <button className="p-2 rounded-full text-gray-300 hover:text-white hover:bg-purple-500/20 transition-all duration-300 cursor-pointer group">
-                <Heart className="h-5 w-5 group-hover:scale-110 transition-transform duration-300" />
-              </button>
-              
-              <div className="relative">
-                <button 
-                  onClick={toggleUserMenu}
-                  className="flex items-center space-x-2 p-2 rounded-full text-gray-300 hover:text-white hover:bg-purple-500/20 transition-all duration-300 cursor-pointer group"
-                >
-                  <User className="h-5 w-5 group-hover:scale-110 transition-transform duration-300" />
-                  <span className="text-sm font-medium">Profile</span>
-                </button>
-                
-                {/* User Dropdown */}
-                {isUserMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-48 bg-slate-800/95 backdrop-blur-md rounded-lg shadow-xl border border-purple-500/20 animate-in slide-in-from-top-2 duration-200">
-                    <div className="py-2">
-                      <a href="/dashboard" className="block px-4 py-2 text-sm text-gray-300 hover:text-white hover:bg-purple-500/20 transition-colors duration-200 cursor-pointer">
-                        Dashboard
-                      </a>
-                      <a href="/profile" className="block px-4 py-2 text-sm text-gray-300 hover:text-white hover:bg-purple-500/20 transition-colors duration-200 cursor-pointer">
-                        Edit Profile
-                      </a>
-                      <div className="border-t border-purple-500/20 my-1"></div>
-                      <a href="/logout" className="block px-4 py-2 text-sm text-gray-300 hover:text-white hover:bg-red-500/20 transition-colors duration-200 cursor-pointer">
-                        Sign Out
-                      </a>
-                    </div>
+              {isLoggedIn ? (
+                <>
+                  <button className="p-2 rounded-full text-gray-300 hover:text-white hover:bg-purple-500/20 transition-all duration-300 cursor-pointer group">
+                    <Heart className="h-5 w-5 group-hover:scale-110 transition-transform duration-300" />
+                  </button>
+                  
+                  <div className="relative">
+                    <button 
+                      onClick={toggleUserMenu}
+                      className="flex items-center space-x-2 p-2 rounded-full text-gray-300 hover:text-white hover:bg-purple-500/20 transition-all duration-300 cursor-pointer group"
+                    >
+                      <User className="h-5 w-5 group-hover:scale-110 transition-transform duration-300" />
+                      <span className="text-sm font-medium">{user?.username || 'Profile'}</span>
+                    </button>
+                    
+                    {/* User Dropdown */}
+                    {isUserMenuOpen && (
+                      <div className="absolute right-0 mt-2 w-48 bg-slate-800/95 backdrop-blur-md rounded-lg shadow-xl border border-purple-500/20 animate-in slide-in-from-top-2 duration-200">
+                        <div className="py-2">
+                          <a href="/profile" className="block px-4 py-2 text-sm text-gray-300 hover:text-white hover:bg-purple-500/20 transition-colors duration-200 cursor-pointer">
+                            Dashboard
+                          </a>
+                         
+                          <div className="border-t border-purple-500/20 my-1"></div>
+                          <button 
+                            onClick={handleLogout}
+                            className="block w-full text-left px-4 py-2 text-sm text-gray-300 hover:text-white hover:bg-red-500/20 transition-colors duration-200 cursor-pointer"
+                          >
+                            Sign Out
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
+                </>
+              ) : (
+                <>
+                  <a
+                    href="/login"
+                    className="flex items-center space-x-2 px-4 py-2 text-gray-300 hover:text-white hover:bg-purple-500/20 rounded-lg transition-all duration-300 cursor-pointer group"
+                  >
+                    <LogIn className="h-4 w-4 group-hover:scale-110 transition-transform duration-300" />
+                    <span className="text-sm font-medium">Login</span>
+                  </a>
+                  <a
+                    href="/signup"
+                    className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg transition-all duration-300 cursor-pointer group transform hover:scale-105"
+                  >
+                    <UserPlus className="h-4 w-4 group-hover:scale-110 transition-transform duration-300" />
+                    <span className="text-sm font-medium">Sign Up</span>
+                  </a>
+                </>
+              )}
             </div>
           </div>
 
@@ -125,13 +190,30 @@ const Navbar = () => {
             
             <MobileNavLink href="/" icon={Home} text="Home" />
             <MobileNavLink href="/browse" icon={Grid3X3} text="Browse Categories" />
-            <MobileNavLink href="/add-book" icon={Plus} text="Add Book" />
-            <MobileNavLink href="/my-library" icon={Library} text="My Library" />
-            <MobileNavLink href="/favorites" icon={Heart} text="Favorites" />
-            <MobileNavLink href="/dashboard" icon={User} text="Dashboard" />
             
-            <div className="border-t border-purple-500/20 my-2"></div>
-            <MobileNavLink href="/logout" icon={User} text="Sign Out" />
+            {isLoggedIn ? (
+              <>
+                <MobileNavLink href="/add-book" icon={Plus} text="Add Book" />
+                <MobileNavLink href="/my-library" icon={Library} text="My Library" />
+                <MobileNavLink href="/cart" icon={ShoppingCart} text="Your Cart" />
+                <MobileNavLink href="/favorites" icon={Heart} text="Favorites" />
+                <MobileNavLink href="/dashboard" icon={User} text="Dashboard" />
+                <div className="border-t border-purple-500/20 my-2"></div>
+                <button 
+                  onClick={handleLogout}
+                  className="group flex items-center w-full px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:text-white hover:bg-red-500/20 transition-all duration-300 cursor-pointer"
+                >
+                  <User className="h-5 w-5 mr-3 group-hover:scale-110 transition-transform duration-300" />
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="border-t border-purple-500/20 my-2"></div>
+                <MobileNavLink href="/login" icon={LogIn} text="Login" />
+                <MobileNavLink href="/signup" icon={UserPlus} text="Sign Up" />
+              </>
+            )}
           </div>
         </div>
       )}

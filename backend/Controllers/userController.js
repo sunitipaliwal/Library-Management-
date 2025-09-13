@@ -97,15 +97,20 @@ export const Login = async (req, res) => {
 // -----------------------
 // 🚪 Logout
 // -----------------------
+// backend/Controllers/userController.js - add this logout function
 export const Logout = async (req, res) => {
   try {
-    // Clear cookie
-    res.clearCookie("tokenCover");
-    res.status(200).json({ success: true, msg: 'Logged out successfully' });
-  } catch (err) {
-    res.status(500).json({ msg: 'Error logging out' });
+    res.clearCookie('tokenCover', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict'
+    });
+    res.status(200).json({ success: true, message: 'Logged out successfully' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Logout failed' });
   }
 };
+
 
 
 // -----------------------
